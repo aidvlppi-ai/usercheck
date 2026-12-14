@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pemantauan Pembangunan Awal Karier Akademia USIM (ECD)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f6f9;
+        }
+        /* Warna Korporat Akademik USIM (Navy, Teal, Gold) */
+        .bg-usim-navy { background-color: #0f2942; }
+        .text-usim-navy { color: #0f2942; }
+        .bg-usim-teal { background-color: #0d7377; }
+        .text-usim-teal { color: #0d7377; }
+        .border-usim-gold { border-color: #d4af37; }
+        .bg-usim-gold { background-color: #d4af37; }
+        .text-usim-gold { color: #d4af37; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .course-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .course-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 41, 66, 0.08);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Notifikasi Toast / Message Box (Menggantikan alert) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Pengesahan Padam / Reset -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Pengesahan Tindakan</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-6 leading-relaxed">Adakah anda pasti ingin meneruskan tindakan ini?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="confirmProceedBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition shadow-sm">Ya, Teruskan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Utama -->
+    <header class="bg-usim-navy text-white shadow-lg border-b-4 border-usim-gold sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Tajuk & Identiti -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center shadow-inner border border-white/20 shrink-0">
+                        <i class="fa-solid fa-graduation-cap text-xl text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-usim-gold/20 text-usim-gold border border-usim-gold/40">LAMPIRAN II • DATA ECD</span>
+                            <span class="text-xs text-slate-300 hidden sm:inline">2024 – JAN 2026</span>
+                    <!-- Status Sambungan Google Sheet & Penukar Mod -->
+                <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                    <div id="firebaseSyncBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-semibold bg-indigo-950/80 text-indigo-300 border border-indigo-400/30" title="Auto-Sandaran Dwi-Storan: Firestore + Realtime DB">
+                        <i class="fa-solid fa-cloud-arrow-up text-indigo-400"></i>
+                        <span id="firebaseSyncText">Dwi-Storan Aktif</span>
+                    </div>
+
+                    <button type="button" onclick="openSheetConfigModal()" id="sheetStatusBtn" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-400/30 transition" title="Tetapan Pautan Google Sheet Global (Firebase)">
+                        <span id="sheetStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="sheetStatusText">Menyemak Pautan Awan...</span>
+                    </button>
+
+                    <div class="flex items-center bg-slate-900/60 p-1 rounded-xl border border-white/10">
+                        <button id="btnModeUser" onclick="switchMode('user')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-usim-teal text-white shadow">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>Mod Pengguna (Entry)</span>
+                        </button>
+                        <button id="btnModeAdmin" onclick="switchMode('admin')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+                            <i class="fa-solid fa-chart-pie"></i>
+                            <span>Mod Admin (Pantau)</span>
+                            <span id="adminBadgeCount" class="ml-1 px-1.5 py-0.2 text-[11px] rounded-full bg-usim-gold text-slate-900 font-bold">5</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Modal Tetapan URL Google Apps Script -->
+    <div id="sheetConfigModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i class="fa-solid fa-table text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Sambungan Google Sheet Global (Firebase)</h3>
+                        <p class="text-xs text-slate-500">URL disimpan di awan & dikongsi automatik ke semua peranti pengguna</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSheetConfigModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs text-slate-600">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5">
+                    <p class="font-semibold text-slate-800">Langkah Ringkas Pemasangan:</p>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-600">
+                        <li>Buka Google Sheet anda &rarr; klik menu <strong>Extensions &gt; Apps Script</strong>.</li>
+                        <li>Tampal kod <strong>Code.gs</strong> dan klik <strong>Deploy &gt; New deployment &gt; Web app</strong>.</li>
+                        <li>Tetapkan <em>Execute as:</em> <strong>Me</strong> dan <em>Who has access:</em> <strong>Anyone</strong>.</li>
+                        <li>Salin <strong>Web App URL</strong> dan tampal di ruangan bawah ini (kekal untuk semua pengguna):</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">GOOGLE APPS SCRIPT WEB APP URL (GLOBAL)</label>
+                    <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div id="configAuditInfo" class="text-[11px] text-slate-400 italic"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-slate-100">
+                <button type="button" onclick="disconnectGoogleSheet()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+                    Padam Pautan Global
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeSheetConfigModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                    <button type="button" onclick="saveGoogleSheetUrl()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan ke Awan & Tarik Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kandungan Utama -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- PAPARAN 1: MOD PENGGUNA (BORANG KEMASUKAN & KEMASKINI DATA)            -->
+        <!-- ===================================================================== -->
+        <section id="userSection" class="space-y-6">
+            
+            <!-- Bar Identiti Pengisi & Carian Rekod Sedia Ada -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-usim-teal flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-check text-lg"></i>
+                    </div>
+                    <div>
+                        <label for="currentUserInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Pengisi Data Semasa (Jejak Audit Admin)</label>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <input type="text" id="currentUserInput" value="Penyelaras Latihan FST" placeholder="Masukkan Nama Anda / PTJ" class="text-sm font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-500 w-64">
+                            <span class="text-xs text-slate-400">Direkodkan secara automatik apabila data disimpan.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carian Pantas No. Staf untuk Kemaskini -->
+                <div class="flex flex-wrap items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                    <div class="relative flex-grow sm:flex-grow-0">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="searchExistingStaff" placeholder="Cari No. Staf untuk kemaskini..." class="pl-8 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 w-full sm:w-56">
+                    </div>
+                    <button type="button" onclick="loadExistingStaffBySearch()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium rounded-xl transition">
+                        Muat Rekod
+                    </button>
+                    <button type="button" onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-medium rounded-xl transition" title="Tarik data terkini dari Google Sheet">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Sync
+                    </button>
+                    <button type="button" onclick="resetFormToNew()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition" title="Borang Baharu">
+                        <i class="fa-solid fa-plus mr-1"></i> Baharu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Status Mod Kemaskini (jika mengedit rekod sedia ada) -->
+            <div id="editModeBanner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5 text-amber-800 text-sm">
+                    <i class="fa-solid fa-pen-ruler text-amber-600"></i>
+                    <span>Anda sedang mengemaskini rekod sedia ada bagi: <strong id="editingStaffLabel">-</strong></span>
+                </div>
+                <button type="button" onclick="resetFormToNew()" class="text-xs font-semibold text-amber-800 underline hover:text-amber-950">Batal Kemaskini</button>
+            </div>
+
+            <form id="ecdEntryForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                <input type="hidden" id="recordId" value="">
+
+                <!-- BAHAGIAN A: MAKLUMAT PERIBADI & PERKHIDMATAN STAF -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-usim-navy text-white text-xs font-bold flex items-center justify-center">A</span>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-800">Maklumat Peribadi & Perkhidmatan Staf</h2>
+                                <p class="text-xs text-slate-500">Merujuk Kolum B hingga O dalam templat LAMPIRAN II</p>
+                            </div>
+                        </div>
+                        <span id="autoPhaseBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-usim-teal border border-teal-200">
+                            <i class="fa-solid fa-layer-group"></i> Fasa Disyorkan: <span id="recommendedPhaseText">-</span>
+                        </span>
+                    </div>
+
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- No. Staf -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">NO. STAF <span class="text-red-500">*</span></label>
+                            <input type="text" id="noStaf" required placeholder="Cth: A1482" class="w-full px-3.5 py-2.5 text-sm uppercase bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
+                        </div>
+
+                        <!-- Nama Penuh -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">NAMA PENUH STAF <span class="text-red-500">*</span></label>
+                            <input type="text" id="namaStaf" required placeholder="Cth: DR. AHMAD FAIZ BIN ZULKIFLI" class="w-full px-3.5 py-2.5 text-sm uppercase bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
+                        </div>
+
+                        <!-- Taraf Jawatan -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">TARAF JAWATAN <span class="text-red-500">*</span></label>
+                            <select id="tarafJawatan" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                <option value="Tetap" selected>Tetap</option>
+                                <option value="Percubaan">Percubaan</option>
+                                <option value="Contract of Service">Contract of Service</option>
+                                <option value="Contract of Service (2.0)">Contract of Service (2.0)</option>
+                                <option value="Contract of Service (3.0)">Contract of Service (3.0)</option>
+                            </select>
+                        </div>
+
+                        <!-- Jawatan Hakiki -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">JAWATAN HAKIKI <span class="text-red-500">*</span></label>
+                            <select id="jawatanHakiki" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                <option value="Felo Akademik">Felo Akademik</option>
+                                <option value="Guru Bahasa DG9">Guru Bahasa DG9</option>
+                                <option value="Guru Bahasa DG10">Guru Bahasa DG10</option>
+                                <option value="Mu'allim">Mu'allim</option>
+                                <option value="Pensyarah DS51">Pensyarah DS51</option>
+                                <option value="Pensyarah Pergigian DUG13P">Pensyarah Pergigian DUG13P</option>
+                                <option value="Pensyarah Pergigian Pelatih DUG13P">Pensyarah Pergigian Pelatih DUG13P</option>
+                                <option value="Pensyarah Pergigian Pelatih DUG51P">Pensyarah Pergigian Pelatih DUG51P</option>
+                                <option value="Pensyarah Perubatan DU13">Pensyarah Perubatan DU13</option>
+                                <option value="Pensyarah Perubatan DU14">Pensyarah Perubatan DU14</option>
+                                <option value="Pensyarah Perubatan DU51">Pensyarah Perubatan DU51</option>
+                                <option value="Pensyarah Perubatan DU53">Pensyarah Perubatan DU53</option>
+                                <option value="Pensyarah Perubatan DU55">Pensyarah Perubatan DU55</option>
+                                <option value="Pensyarah Perubatan Pelatih DU13P">Pensyarah Perubatan Pelatih DU13P</option>
+                                <option value="Pensyarah Perubatan Pelatih DU51P">Pensyarah Perubatan Pelatih DU51P</option>
+                                <option value="Pensyarah Universiti DS11">Pensyarah Universiti DS11</option>
+                                <option value="Pensyarah Universiti DS13" selected>Pensyarah Universiti DS13</option>
+                                <option value="Pensyarah Universiti Gred Khas B">Pensyarah Universiti Gred Khas B</option>
+                                <option value="Pensyarah Universiti Gred Khas C">Pensyarah Universiti Gred Khas C</option>
+                            </select>
+                        </div>
+
+                        <!-- Jabatan Hakiki / Fakulti -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">JABATAN HAKIKI / FAKULTI <span class="text-red-500">*</span></label>
+                            <select id="jabatanHakiki" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                <option value="FST">FST - Fakulti Sains dan Teknologi</option>
+                                <option value="FSU">FSU - Fakulti Syariah dan Undang-Undang</option>
+                                <option value="FEM">FEM - Fakulti Ekonomi dan Muamalat</option>
+                                <option value="FPQS">FPQS - Fakulti Pengajian Quran dan Sunnah</option>
+                                <option value="FKAB">FKAB - Fakulti Kejuruteraan dan Alam Bina</option>
+                                <option value="FPSK">FPSK - Fakulti Perubatan dan Sains Kesihatan</option>
+                                <option value="FPg">FPg - Fakulti Pergigian</option>
+                                <option value="FKP">FKP - Fakulti Kepimpinan dan Pengurusan</option>
+                                <option value="FPBU">FPBU - Fakulti Pengajian Bahasa Utama</option>
+                                <option value="TAMHIDI">Pusat Tamhidi</option>
+                            </select>
+                        </div>
+
+                        <!-- Bidang -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">BIDANG KEPAKARAN <span class="text-red-500">*</span></label>
+                            <input type="text" id="bidang" required placeholder="Cth: Sains Komputer / Fiqh Muamalat" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+
+                        <!-- Tarikh Lapor Diri -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">TARIKH LAPOR DIRI <span class="text-red-500">*</span></label>
+                            <input type="date" id="tarikhLaporDiri" required onchange="calculateServiceAndAge()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+
+                        <!-- Tempoh Perkhidmatan (Auto-kira) -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">TEMPOH PERKHIDMATAN (AUTO)</label>
+                            <input type="text" id="tempohPerkhidmatan" readonly placeholder="Pilih tarikh lapor diri" class="w-full px-3.5 py-2.5 text-sm font-semibold text-usim-teal bg-teal-50/70 border border-teal-200 rounded-xl outline-none cursor-not-allowed">
+                        </div>
+
+                        <!-- Tarikh Lahir -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">TARIKH LAHIR <span class="text-red-500">*</span></label>
+                            <input type="date" id="tarikhLahir" required onchange="calculateServiceAndAge()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+
+                        <!-- Umur (Auto-kira) -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">UMUR (AUTO)</label>
+                            <input type="text" id="umurStaf" readonly placeholder="Pilih tarikh lahir" class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-xl outline-none cursor-not-allowed">
+                        </div>
+
+                        <!-- Status Perkhidmatan -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">STATUS PERKHIDMATAN</label>
+                            <select id="statusPerkhidmatan" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                <option value="AKTIF">AKTIF</option>
+                                <option value="CUTI BELAJAR">CUTI BELAJAR</option>
+                                <option value="CUTI SABATIKAL">CUTI SABATIKAL</option>
+                                <option value="PINJAMAN / SANGKUTAN">PINJAMAN / SANGKUTAN</option>
+                                <option value="MELETAK JAWATAN">MELETAK JAWATAN</option>
+                                <option value="LAIN-LAIN">LAIN-LAIN</option>
+                            </select>
+                        </div>
+
+                        <!-- Jantina -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">JANTINA</label>
+                            <select id="jantina" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                <option value="LELAKI">LELAKI</option>
+                                <option value="PEREMPUAN">PEREMPUAN</option>
+                            </select>
+                        </div>
+
+                        <!-- Warganegara -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">WARGANEGARA</label>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <select id="warganegara" onchange="toggleCustomWarganegara()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                                    <option value="INDIA">INDIA</option>
+                                    <option value="INDONESIA">INDONESIA</option>
+                                    <option value="JORDAN">JORDAN</option>
+                                    <option value="MALAYSIA" selected>MALAYSIA</option>
+                                    <option value="MESIR">MESIR</option>
+                                    <option value="PALESTIN">PALESTIN</option>
+                                    <option value="SINGAPURA">SINGAPURA</option>
+                                    <option value="YAMAN">YAMAN</option>
+                                    <option value="LAIN-LAIN">LAIN-LAIN (NYATAKAN)</option>
+                                </select>
+                                <input type="text" id="warganegaraLain" placeholder="Taip nama negara secara manual..." class="hidden w-full px-3.5 py-2.5 text-sm uppercase bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAHAGIAN B: SENARAI 16 LATIHAN MENGIKUT FASA -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-usim-teal text-white text-xs font-bold flex items-center justify-center">B</span>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-800">Rekod Kehadiran Latihan Mengikut Fasa (16 Kursus)</h2>
+                                <p class="text-xs text-slate-500">Tandakan kursus yang telah dihadiri (Kolum P hingga AE)</p>
+                            </div>
+                        </div>
+
+                        <!-- Ringkasan Kiraan Masa Nyata -->
+                        <div class="flex items-center gap-3 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-right">
+                                <div class="text-[11px] font-medium text-slate-500">Kursus Selesai / Kecuali</div>
+                                <div class="text-sm font-bold text-usim-navy"><span id="liveCompletedCount">0</span> / 16 <span class="text-xs font-normal text-slate-500">(<span id="liveTotalHours">0</span> jam)</span></div>
+                            </div>
+                            <div class="h-8 w-px bg-slate-200"></div>
+                            <div>
+                                <div class="text-[11px] font-medium text-slate-500">Status Keseluruhan (AF)</div>
+                                <span id="liveOverallStatus" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-400">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kontena 3 Fasa Latihan (Dijana melalui JS) -->
+                    <div id="trainingPhasesContainer" class="p-6 space-y-8"></div>
+
+                    <!-- Bar Tindakan Simpan -->
+                    <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleAllCourses(true)" class="text-xs font-medium text-usim-teal hover:underline">Tanda Semua Hadir</button>
+                            <span class="text-slate-300">|</span>
+                            <button type="button" onclick="toggleAllCourses(false)" class="text-xs font-medium text-slate-500 hover:underline">Kosongkan Semua</button>
+                        </div>
+                        <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                            <button type="button" onclick="resetFormToNew()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition">
+                                Set Semula
+                            </button>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-usim-navy hover:bg-slate-800 transition shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span id="submitBtnText">Simpan Rekod Staf</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PAPARAN 2: MOD ADMIN (DASHBOARD PEMANTAUAN, ANALISIS & EKSPORT)       -->
+        <!-- ===================================================================== -->
+        <section id="adminSection" class="hidden space-y-6">
+            
+            <!-- Bar Kawalan Admin & Eksport -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-usim-teal"></i>
+                        <span>Dashboard Pemantauan Admin (LAMPIRAN II)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Pantau pengisian data staf daripada semua fakulti/PTJ dan jana rumusan kehadiran 16 kursus.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="syncFromGoogleSheet(true)" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-usim-teal border border-teal-200 transition flex items-center gap-1.5" title="Tarik data terkini dari Google Sheet">
+                        <i class="fa-solid fa-arrows-rotate"></i> Tarik Data Sheet
+                    </button>
+                    <button onclick="restoreSampleData()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5" title="Muat semula 5 rekod contoh">
+                        <i class="fa-solid fa-rotate-left"></i> Data Contoh
+                    </button>
+                    <button onclick="clearAllRecordsPrompt()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Kosongkan Data
+                    </button>
+                    <button onclick="exportToExcelCSV()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Eksport Excel / CSV (Lampiran II)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kad KPI Utama -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah Staf Direkod</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="kpiTotalStaff" class="text-3xl font-bold text-slate-900">0</span>
+                        <span class="text-xs text-slate-500">ahli akademik</span>
+                    </div>
+                    <div id="kpiBreakdownDept" class="mt-2 text-[11px] text-slate-500 truncate">Merentas pelbagai fakulti</div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Purata Pematuhan Latihan</span>
+                        <div class="w-9 h-9 rounded-xl bg-teal-50 text-usim-teal flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="kpiAvgCompliance" class="text-3xl font-bold text-usim-teal">0%</span>
+                        <span class="text-xs text-slate-500">daripada 16 modul</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                        <div id="kpiComplianceBar" class="bg-usim-teal h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Selesai & Layak Sijil</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-award"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="kpiCompletedAll" class="text-3xl font-bold text-emerald-600">0</span>
+                        <span class="text-xs text-slate-500">staf layak terima sijil</span>
+                    </div>
+                    <div id="kpiInProgressText" class="mt-2 text-[11px] text-slate-500">0 masih dalam proses</div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Taburan Fasa Staf</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></div>
+                    </div>
+                    <div class="mt-2.5 space-y-1 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-600">Asas (≤1 Thn):</span> <strong id="kpiPhase1" class="text-slate-900">0</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Pembangunan (1–3 Thn):</span> <strong id="kpiPhase2" class="text-slate-900">0</strong></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Pengukuhan (>3 Thn):</span> <strong id="kpiPhase3" class="text-slate-900">0</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jadual Utama Rekod Staf (LAMPIRAN II) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">Senarai Rekod Staf Akademik (Jadual Utama)</h3>
+                        <p class="text-xs text-slate-500">Klik "Edit" pada mana-mana baris untuk mengemaskini maklumat atau kehadiran kursus staf tersebut.</p>
+                    </div>
+
+                    <!-- Penapis Jadual -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative">
+                            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="adminSearchInput" oninput="renderAdminDashboard()" placeholder="Cari nama / no. staf..." class="pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 w-48">
+                        </div>
+                        <select id="adminFilterDept" onchange="renderAdminDashboard()" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="ALL">Semua Fakulti/Jabatan</option>
+                            <option value="FST">FST</option>
+                            <option value="FSU">FSU</option>
+                            <option value="FEM">FEM</option>
+                            <option value="FPQS">FPQS</option>
+                            <option value="FKAB">FKAB</option>
+                            <option value="FPSK">FPSK</option>
+                            <option value="FPg">FPg</option>
+                            <option value="FKP">FKP</option>
+                            <option value="FPBU">FPBU</option>
+                            <option value="TAMHIDI">TAMHIDI</option>
+                        </select>
+                        <select id="adminFilterStatus" onchange="renderAdminDashboard()" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="ALL">Semua Rekod</option>
+                            <option value="SELESAI DAN LAYAK MENERIMA SIJIL">SELESAI DAN LAYAK MENERIMA SIJIL (16/16)</option>
+                            <option value="BELUM_SELESAI">BELUM SELESAI (&lt; 16/16)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                <th class="py-3.5 px-4">Bil</th>
+                                <th class="py-3.5 px-4">No. Staf & Nama</th>
+                                <th class="py-3.5 px-4">Jawatan & Fakulti</th>
+                                <th class="py-3.5 px-4">Lapor Diri & Tempoh</th>
+                                <th class="py-3.5 px-4">Pencapaian Latihan</th>
+                                <th class="py-3.5 px-4">Status (AF)</th>
+                                <th class="py-3.5 px-4">Diisi / Kemaskini Oleh</th>
+                                <th class="py-3.5 px-4 text-right">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminRecordsTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Dijana oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Analisis Rumusan 16 Kursus (Membaiki Baris 12-14 Excel Asal) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-slate-800">Rumusan Kehadiran Mengikut Kursus (Baris 12–14 Excel)</h3>
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-teal-100 text-usim-teal">AUTO-KIRA</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Perbandingan bilangan <strong>HADIR</strong> vs <strong>BELUM HADIR</strong> bagi kesemua 16 modul mengikut PTJ penganjur.</p>
+                    </div>
+
+                    <!-- Penapis PTJ Penganjur -->
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-semibold text-slate-600">Penganjur:</label>
+                        <select id="adminFilterOrganizer" onchange="renderCourseSummaryMatrix()" class="px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="ALL">Semua PTJ Penganjur</option>
+                            <option value="Jabatan Pendaftar">Jabatan Pendaftar</option>
+                            <option value="CETL">CETL</option>
+                            <option value="PPA">PPA</option>
+                            <option value="PPPI">PPPI</option>
+                            <option value="Pusat Penerbit">Pusat Penerbit</option>
+                            <option value="SCIROSH">SCIROSH</option>
+                            <option value="SDEC">SDEC</option>
+                            <option value="PLIMJI">PLIMJI</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="courseSummaryGrid" class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Kad Statistik 16 Kursus Dijana oleh JS -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <div>Sistem Pemantauan Pembangunan Awal Karier Akademia (ECD) • Universiti Sains Islam Malaysia (USIM)</div>
+            <div>Struktur Data: <span class="font-semibold text-slate-700">LAMPIRAN II (KK4 - Clean) • Auto-Sandaran Dwi-Storan</span></div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getDatabase, ref, set as rtdbSet, remove as rtdbRemove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // =========================================================================
+        // 1. DEFINISI 16 MODUL LATIHAN MENGIKUT EXCEL (KOLUM P - AE)
+        // =========================================================================
+        const COURSES_CONFIG = [
+            // FASA 1: ASAS (1 TAHUN) - ORIENTASI
+            { id: 'c1', col: 'P', phase: 'ASAS (1 Tahun)', phaseCategory: 'Orientasi', name: 'Sesi Onboarding SIANA', hours: 3, organizer: 'Jabatan Pendaftar', allowCovidExempt: true },
+            { id: 'c2', col: 'Q', phase: 'ASAS (1 Tahun)', phaseCategory: 'Orientasi', name: 'Kursus Onboarding SIANA', hours: 12, organizer: 'Jabatan Pendaftar', allowCovidExempt: true },
+            { id: 'c3', col: 'R', phase: 'ASAS (1 Tahun)', phaseCategory: 'Orientasi', name: 'Kursus Grooming SIANA', hours: 12, organizer: 'Jabatan Pendaftar' },
+
+            // FASA 2: PEMBANGUNAN (1-3 TAHUN) - PENGESAHAN DALAM PERKHIDMATAN
+            { id: 'c4', col: 'S', phase: 'PEMBANGUNAN (1–3 Tahun)', phaseCategory: 'Pengesahan Dalam Perkhidmatan', name: 'Program Transformasi Minda', hours: 40, organizer: 'Jabatan Pendaftar' },
+            { id: 'c5', col: 'T', phase: 'PEMBANGUNAN (1–3 Tahun)', phaseCategory: 'Pengesahan Dalam Perkhidmatan', name: 'Kursus Asas Pengajaran dan Pembelajaran (Berteraskan iNAQ)', hours: 35, organizer: 'Jabatan Pendaftar' },
+            { id: 'c6', col: 'U', phase: 'PEMBANGUNAN (1–3 Tahun)', phaseCategory: 'Pengesahan Dalam Perkhidmatan', name: 'Kursus Induksi Penyelidikan dan Inovasi', hours: 6, organizer: 'Jabatan Pendaftar' },
+
+            // FASA 3: PENGUKUHAN (1-5 TAHUN) - PENGUKUHAN KERJAYA
+            { id: 'c7', col: 'V', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus OBE dan iNAQ', hours: 12, organizer: 'CETL' },
+            { id: 'c8', col: 'W', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Personal Tutelage', hours: 3, organizer: 'CETL' },
+            { id: 'c9', col: 'X', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Penyeliaan Siswazah', hours: 3, organizer: 'PPA' },
+            { id: 'c10', col: 'Y', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Inovasi dan Pengkomersialan', hours: 6, organizer: 'PPPI' },
+            { id: 'c11', col: 'Z', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Penulisan Proposal Geran', hours: 6, organizer: 'PPPI' },
+            { id: 'c12', col: 'AA', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Penerbitan Berimpak', hours: 6, organizer: 'Pusat Penerbit' },
+            { id: 'c13', col: 'AB', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Akauntabiliti dan Integriti Akademia', hours: 2, organizer: 'SCIROSH' },
+            { id: 'c14', col: 'AC', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Kecerdasan Buatan', hours: 2, organizer: 'SDEC' },
+            { id: 'c15', col: 'AD', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Perundingan dan Jaringan Komuniti', hours: 0, organizer: 'PLIMJI' },
+            { id: 'c16', col: 'AE', phase: 'PENGUKUHAN (1–5 Tahun)', phaseCategory: 'Pengukuhan Kerjaya', name: 'Kursus Kepimpinan Berasaskan Qalbu T1', hours: 12, organizer: 'Jabatan Pendaftar' }
+        ];
+
+        // =========================================================================
+        // 2. DATA CONTOH REALISTIK STAF AKADEMIK USIM
+        // =========================================================================
+        const SAMPLE_RECORDS = [
+            {
+                id: 'rec_1',
+                noStaf: 'A1402',
+                namaStaf: 'DR. MUHAMMAD HAFIZ BIN ABDUL RAHMAN',
+                jawatanHakiki: 'Pensyarah Universiti DS13',
+                jabatanHakiki: 'FST',
+                bidang: 'Keselamatan Siber & AI',
+                tarafJawatan: 'Tetap',
+                tarikhLaporDiri: '2024-02-01',
+                tarikhLahir: '1990-05-14',
+                statusPerkhidmatan: 'AKTIF',
+                jantina: 'LELAKI',
+                warganegara: 'MALAYSIA',
+                courses: {
+                    c1: { attended: true, date: '2024-02-15' },
+                    c2: { attended: true, date: '2024-03-10' },
+                    c3: { attended: true, date: '2024-04-22' },
+                    c4: { attended: true, date: '2024-06-05' },
+                    c5: { attended: true, date: '2024-08-19' },
+                    c6: { attended: true, date: '2024-09-12' },
+                    c7: { attended: true, date: '2024-11-04' },
+                    c8: { attended: false, date: '' },
+                    c9: { attended: true, date: '2025-01-20' },
+                    c10: { attended: false, date: '' },
+                    c11: { attended: true, date: '2025-02-14' },
+                    c12: { attended: false, date: '' },
+                    c13: { attended: true, date: '2024-10-08' },
+                    c14: { attended: true, date: '2025-03-01' },
+                    c15: { attended: false, date: '' },
+                    c16: { attended: false, date: '' }
+                },
+                updatedBy: 'Penyelaras Latihan FST',
+                updatedAt: '12/01/2026, 10:15'
+            },
+            {
+                id: 'rec_2',
+                noStaf: 'A1455',
+                namaStaf: 'DR. NURUL IZZAH BINTI KAMARUDIN',
+                jawatanHakiki: 'Pensyarah Universiti DS13',
+                jabatanHakiki: 'FSU',
+                bidang: 'Undang-Undang Komersial Islam',
+                tarafJawatan: 'Percubaan',
+                tarikhLaporDiri: '2024-09-02',
+                tarikhLahir: '1992-11-03',
+                statusPerkhidmatan: 'AKTIF',
+                jantina: 'PEREMPUAN',
+                warganegara: 'MALAYSIA',
+                courses: {
+                    c1: { attended: true, date: '2024-09-18' },
+                    c2: { attended: true, date: '2024-10-15' },
+                    c3: { attended: true, date: '2024-11-20' },
+                    c4: { attended: true, date: '2025-02-10' },
+                    c5: { attended: false, date: '' },
+                    c6: { attended: true, date: '2025-04-03' },
+                    c7: { attended: false, date: '' },
+                    c8: { attended: false, date: '' },
+                    c9: { attended: false, date: '' },
+                    c10: { attended: false, date: '' },
+                    c11: { attended: false, date: '' },
+                    c12: { attended: false, date: '' },
+                    c13: { attended: true, date: '2025-05-12' },
+                    c14: { attended: false, date: '' },
+                    c15: { attended: false, date: '' },
+                    c16: { attended: false, date: '' }
+                },
+                updatedBy: 'Admin FSU',
+                updatedAt: '15/01/2026, 14:30'
+            },
+            {
+                id: 'rec_3',
+                noStaf: 'A1320',
+                namaStaf: 'DR. SITI AISYAH BINTI MOHD YUSOF',
+                jawatanHakiki: 'Pensyarah Universiti DS13',
+                jabatanHakiki: 'FEM',
+                bidang: 'Kewangan & Perbankan Islam',
+                tarafJawatan: 'Tetap',
+                tarikhLaporDiri: '2022-03-01',
+                tarikhLahir: '1988-02-19',
+                statusPerkhidmatan: 'CUTI BELAJAR',
+                jantina: 'PEREMPUAN',
+                warganegara: 'MALAYSIA',
+                courses: {
+                    c1: { attended: true, date: '2022-03-15' },
+                    c2: { attended: true, date: '2022-04-12' },
+                    c3: { attended: true, date: '2022-05-18' },
+                    c4: { attended: true, date: '2022-07-22' },
+                    c5: { attended: true, date: '2022-09-14' },
+                    c6: { attended: true, date: '2022-10-05' },
+                    c7: { attended: true, date: '2023-02-11' },
+                    c8: { attended: true, date: '2023-03-19' },
+                    c9: { attended: true, date: '2023-05-24' },
+                    c10: { attended: true, date: '2023-07-08' },
+                    c11: { attended: true, date: '2023-08-30' },
+                    c12: { attended: true, date: '2023-10-12' },
+                    c13: { attended: true, date: '2023-11-15' },
+                    c14: { attended: true, date: '2024-04-09' },
+                    c15: { attended: true, date: '2024-06-21' },
+                    c16: { attended: true, date: '2024-09-04' }
+                },
+                updatedBy: 'Penyelaras FEM',
+                updatedAt: '18/01/2026, 09:05'
+            },
+            {
+                id: 'rec_4',
+                noStaf: 'A1498',
+                namaStaf: 'DR. AHMAD ZAKI BIN ISMAIL',
+                jawatanHakiki: 'Pensyarah Perubatan DU13',
+                jabatanHakiki: 'FPSK',
+                bidang: 'Perubatan Dalaman',
+                tarafJawatan: 'Contract of Service',
+                tarikhLaporDiri: '2025-06-01',
+                tarikhLahir: '1991-08-27',
+                statusPerkhidmatan: 'AKTIF',
+                jantina: 'LELAKI',
+                warganegara: 'MALAYSIA',
+                courses: {
+                    c1: { attended: true, date: '2025-06-16' },
+                    c2: { attended: false, date: '' },
+                    c3: { attended: false, date: '' },
+                    c4: { attended: false, date: '' },
+                    c5: { attended: false, date: '' },
+                    c6: { attended: false, date: '' },
+                    c7: { attended: false, date: '' },
+                    c8: { attended: false, date: '' },
+                    c9: { attended: false, date: '' },
+                    c10: { attended: false, date: '' },
+                    c11: { attended: false, date: '' },
+                    c12: { attended: false, date: '' },
+                    c13: { attended: false, date: '' },
+                    c14: { attended: false, date: '' },
+                    c15: { attended: false, date: '' },
+                    c16: { attended: false, date: '' }
+                },
+                updatedBy: 'Sekretariat FPSK',
+                updatedAt: '20/01/2026, 16:40'
+            },
+            {
+                id: 'rec_5',
+                noStaf: 'A1419',
+                namaStaf: 'DR. FARAH HANIM BINTI HASSAN',
+                jawatanHakiki: 'Pensyarah Universiti DS13',
+                jabatanHakiki: 'FPQS',
+                bidang: 'Pengajian Al-Quran & Qiraat',
+                tarafJawatan: 'Tetap',
+                tarikhLaporDiri: '2024-04-15',
+                tarikhLahir: '1989-12-11',
+                statusPerkhidmatan: 'AKTIF',
+                jantina: 'PEREMPUAN',
+                warganegara: 'MALAYSIA',
+                courses: {
+                    c1: { attended: true, date: '2024-05-02' },
+                    c2: { attended: true, date: '2024-05-28' },
+                    c3: { attended: true, date: '2024-06-19' },
+                    c4: { attended: true, date: '2024-08-07' },
+                    c5: { attended: true, date: '2024-10-21' },
+                    c6: { attended: true, date: '2024-11-18' },
+                    c7: { attended: true, date: '2025-01-15' },
+                    c8: { attended: true, date: '2025-02-26' },
+                    c9: { attended: false, date: '' },
+                    c10: { attended: false, date: '' },
+                    c11: { attended: false, date: '' },
+                    c12: { attended: true, date: '2025-04-14' },
+                    c13: { attended: true, date: '2025-05-09' },
+                    c14: { attended: false, date: '' },
+                    c15: { attended: false, date: '' },
+                    c16: { attended: false, date: '' }
+                },
+                updatedBy: 'Penyelaras FPQS',
+                updatedAt: '22/01/2026, 11:20'
+            }
+        ];
+
+        // =========================================================================
+        // 3. KONFIGURASI FIREBASE (FIRESTORE + REALTIME DATABASE DWI-STORAN)
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'usim-ecd-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let rtdb = null;
+        let currentUserAuth = null;
+
+        let staffRecords = [];
+        let gasWebAppUrl = '';
+        let configMetadata = { updatedBy: '', updatedAt: '' };
+        let initialSheetSynced = false;
+
+        async function initApp() {
+            renderTrainingFormPhases();
+            updateAdminBadge();
+            updateLiveFormSummary();
+            renderAdminDashboard();
+
+            if (!firebaseConfig) {
+                staffRecords = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                updateAdminBadge();
+                renderAdminDashboard();
+                updateSheetConnectionUI();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                try {
+                    if (firebaseConfig.databaseURL) {
+                        rtdb = getDatabase(app);
+                    }
+                } catch (rtdbErr) {
+                    console.warn('Realtime Database tidak dikonfigurasi dalam projek ini:', rtdbErr);
+                }
+
+                // RULE 3: Sahkan identiti pengguna dahulu sebelum sebarang operasi pangkalan data
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserAuth = user;
+                        updateDualStorageBadge(true);
+                        setupFirebaseListeners();
+                    }
+                });
+            } catch (err) {
+                console.error('Firebase Init Error:', err);
+                updateDualStorageBadge(false);
+                showToast('Gagal menyambung ke pelayan Firebase. Sila muat semula halaman.', 'error');
+            }
+        }
+
+        function updateDualStorageBadge(isOnline) {
+            const badge = document.getElementById('firebaseSyncBadge');
+            const text = document.getElementById('firebaseSyncText');
+            if (!badge) return;
+            badge.classList.remove('hidden');
+            if (isOnline) {
+                text.textContent = rtdb ? 'Firestore + RTDB Aktif' : 'Firestore Awan Aktif';
+            } else {
+                text.textContent = 'Awan Terputus';
+            }
+        }
+
+        function setupFirebaseListeners() {
+            if (!currentUserAuth || !db) return;
+
+            // 1. Pendengar Masa Nyata untuk Konfigurasi URL Google Apps Script Global (RULE 1: Laluan Awam)
+            const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_config', 'google_sheet_config');
+            onSnapshot(configDocRef, async (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const newUrl = (data.gasWebAppUrl || '').trim();
+                    configMetadata = {
+                        updatedBy: data.updatedBy || 'Admin',
+                        updatedAt: data.updatedAt || ''
+                    };
+                    const urlChanged = newUrl && newUrl !== gasWebAppUrl;
+                    gasWebAppUrl = newUrl;
+                    updateSheetConnectionUI();
+
+                    if (gasWebAppUrl && (!initialSheetSynced || urlChanged)) {
+                        initialSheetSynced = true;
+                        await syncFromGoogleSheet(false);
+                    }
+                } else {
+                    gasWebAppUrl = '';
+                    updateSheetConnectionUI();
+                }
+            }, (error) => {
+                console.error('Ralat pendengar konfigurasi Firestore:', error);
+            });
+
+            // 2. Sandaran Sekunder Konfigurasi di Realtime Database (jika tersedia)
+            if (rtdb) {
+                const rtdbConfigRef = ref(rtdb, `artifacts/${appId}/public/data/app_config/google_sheet_config`);
+                onValue(rtdbConfigRef, (snapshot) => {
+                    if (!gasWebAppUrl && snapshot.exists()) {
+                        const val = snapshot.val();
+                        if (val && val.gasWebAppUrl) {
+                            gasWebAppUrl = val.gasWebAppUrl;
+                            updateSheetConnectionUI();
+                        }
+                    }
+                }, (err) => console.warn('RTDB Config Listener:', err));
+            }
+
+            // 3. Pendengar Masa Nyata untuk Koleksi Rekod Staf (RULE 1 & RULE 2: Tiada orderBy/where majmuk)
+            const recordsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'ecd_staff_records');
+            onSnapshot(recordsColRef, (querySnapshot) => {
+                const fetched = [];
+                querySnapshot.forEach((docItem) => {
+                    const d = docItem.data();
+                    fetched.push({
+                        ...d,
+                        id: docItem.id,
+                        courses: typeof d.courses === 'string' ? JSON.parse(d.courses) : (d.courses || {})
+                    });
+                });
+
+                // Susun di memori JavaScript mengikut masa kemaskini terkini atau No. Staf
+                fetched.sort((a, b) => (b.sortTimestamp || 0) - (a.sortTimestamp || 0));
+
+                staffRecords = fetched;
+                updateAdminBadge();
+                renderAdminDashboard();
+            }, (error) => {
+                console.error('Ralat pendengar rekod Firestore:', error);
+            });
+        }
+
+        // Fungsi Auto-Sandaran Dwi-Storan (Firestore + Realtime Database)
+        async function backupRecordToDualStorage(recordObj) {
+            if (!currentUserAuth || !db) return;
+
+            const cleanRecord = {
+                ...recordObj,
+                sortTimestamp: recordObj.sortTimestamp || Date.now()
+            };
+
+            // Storan 1: Cloud Firestore
+            const fsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ecd_staff_records', cleanRecord.id);
+            const fsPromise = setDoc(fsDocRef, cleanRecord, { merge: true });
+
+            // Storan 2: Firebase Realtime Database (Auto-Sandaran)
+            let rtdbPromise = Promise.resolve();
+            if (rtdb) {
+                const rtdbRecordRef = ref(rtdb, `artifacts/${appId}/public/data/ecd_staff_records/${cleanRecord.id}`);
+                rtdbPromise = rtdbSet(rtdbRecordRef, cleanRecord);
+            }
+
+            await Promise.all([fsPromise, rtdbPromise]);
+        }
+
+        async function deleteRecordFromDualStorage(recordId) {
+            if (!currentUserAuth || !db) return;
+
+            const fsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'ecd_staff_records', recordId);
+            const fsPromise = deleteDoc(fsDocRef);
+
+            let rtdbPromise = Promise.resolve();
+            if (rtdb) {
+                const rtdbRecordRef = ref(rtdb, `artifacts/${appId}/public/data/ecd_staff_records/${recordId}`);
+                rtdbPromise = rtdbRemove(rtdbRecordRef);
+            }
+
+            await Promise.all([fsPromise, rtdbPromise]);
+        }
+
+        function updateSheetConnectionUI() {
+            const btn = document.getElementById('sheetStatusBtn');
+            const dot = document.getElementById('sheetStatusDot');
+            const txt = document.getElementById('sheetStatusText');
+
+            if (gasWebAppUrl) {
+                btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-400/40 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                txt.textContent = 'Google Sheet Global Aktif';
+            } else {
+                btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-400/30 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                txt.textContent = 'Set Pautan Google Sheet';
+            }
+        }
+
+        function openSheetConfigModal() {
+            document.getElementById('gasUrlInput').value = gasWebAppUrl;
+            const auditEl = document.getElementById('configAuditInfo');
+            if (gasWebAppUrl && configMetadata.updatedBy) {
+                auditEl.textContent = `Dikemaskini di awan oleh ${configMetadata.updatedBy} pada ${configMetadata.updatedAt}`;
+            } else {
+                auditEl.textContent = 'Belum ada pautan global ditetapkan dalam pangkalan data awan.';
+            }
+            const modal = document.getElementById('sheetConfigModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSheetConfigModal() {
+            const modal = document.getElementById('sheetConfigModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveGoogleSheetUrl() {
+            if (!currentUserAuth || !db) {
+                showToast('Sila tunggu sambungan awan selesai dimuatkan.', 'warning');
+                return;
+            }
+            const urlVal = document.getElementById('gasUrlInput').value.trim();
+            if (!urlVal || !urlVal.startsWith('https://script.google.com/')) {
+                showToast('Sila masukkan pautan Web App Google Apps Script yang sah (https://script.google.com/...).', 'error');
+                return;
+            }
+
+            const adminName = document.getElementById('currentUserInput').value.trim() || 'Admin Sistem';
+            const nowStr = new Date().toLocaleString('ms-MY', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            const configPayload = {
+                gasWebAppUrl: urlVal,
+                updatedBy: adminName,
+                updatedAt: nowStr
+            };
+
+            try {
+                // Simpan ke Firestore Global Config
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_config', 'google_sheet_config');
+                await setDoc(configDocRef, configPayload, { merge: true });
+
+                // Auto-Sandaran ke Realtime Database
+                if (rtdb) {
+                    const rtdbConfigRef = ref(rtdb, `artifacts/${appId}/public/data/app_config/google_sheet_config`);
+                    await rtdbSet(rtdbConfigRef, configPayload);
+                }
+
+                gasWebAppUrl = urlVal;
+                updateSheetConnectionUI();
+                closeSheetConfigModal();
+                showToast('Pautan Google Sheet berjaya disimpan di awan & dikongsi ke semua peranti!', 'success');
+                await syncFromGoogleSheet(true);
+            } catch (err) {
+                console.error('Save Config Error:', err);
+                showToast('Gagal menyimpan pautan ke Firebase: ' + err.message, 'error');
+            }
+        }
+
+        async function disconnectGoogleSheet() {
+            if (!currentUserAuth || !db) return;
+            try {
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_config', 'google_sheet_config');
+                await deleteDoc(configDocRef);
+                if (rtdb) {
+                    const rtdbConfigRef = ref(rtdb, `artifacts/${appId}/public/data/app_config/google_sheet_config`);
+                    await rtdbRemove(rtdbConfigRef);
+                }
+                gasWebAppUrl = '';
+                document.getElementById('gasUrlInput').value = '';
+                updateSheetConnectionUI();
+                closeSheetConfigModal();
+                showToast('Pautan Google Sheet global telah dipadam daripada awan.', 'info');
+            } catch (err) {
+                showToast('Ralat memadam pautan: ' + err.message, 'error');
+            }
+        }
+
+        async function syncFromGoogleSheet(notifyUser = true) {
+            if (!gasWebAppUrl) {
+                if (notifyUser) openSheetConfigModal();
+                return;
+            }
+
+            if (notifyUser) showToast('Menarik data terkini daripada Google Sheet & menyandarkan ke awan...', 'info');
+
+            try {
+                const response = await fetch(gasWebAppUrl, { method: 'GET' });
+                const result = await response.json();
+
+                if (result.status === 'success' && Array.isArray(result.records)) {
+                    // Segerakkan & sandarkan setiap rekod daripada Google Sheet ke Dwi-Storan Firebase
+                    const syncPromises = result.records.map((rec, idx) => {
+                        const normalizedRec = {
+                            ...rec,
+                            id: rec.id || ('rec_' + rec.noStaf),
+                            sortTimestamp: Date.now() - idx
+                        };
+                        return backupRecordToDualStorage(normalizedRec);
+                    });
+                    await Promise.all(syncPromises);
+
+                    if (notifyUser) {
+                        showToast(`Berjaya menarik ${result.records.length} rekod dari Google Sheet & disandarkan ke Dwi-Storan.`, 'success');
+                    }
+                } else {
+                    throw new Error(result.message || 'Gagal membaca data daripada Google Sheet.');
+                }
+            } catch (err) {
+                console.error('Sync Error:', err);
+                if (notifyUser) {
+                    showToast('Ralat menarik data Google Sheet. Pastikan akses Web App ditetapkan kepada "Anyone".', 'error');
+                }
+            }
+        }
+
+        async function pushActionToGoogleSheet(payloadObj) {
+            if (!gasWebAppUrl) return { ok: true, cloudOnly: true };
+
+            try {
+                const response = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payloadObj)
+                });
+                const result = await response.json();
+                if (result.status !== 'success') {
+                    throw new Error(result.message || 'Ralat pelayan Google Sheet.');
+                }
+                return { ok: true, result };
+            } catch (err) {
+                console.error('Push Error:', err);
+                return { ok: false, error: err.message };
+            }
+        }
+
+        function updateAdminBadge() {
+            document.getElementById('adminBadgeCount').textContent = staffRecords.length;
+        }
+
+        // =========================================================================
+        // 4. PENUKARAN PAPARAN MOD (USER ENTRY VS ADMIN DASHBOARD)
+        // =========================================================================
+        function switchMode(mode) {
+            const userSec = document.getElementById('userSection');
+            const adminSec = document.getElementById('adminSection');
+            const btnUser = document.getElementById('btnModeUser');
+            const btnAdmin = document.getElementById('btnModeAdmin');
+
+            if (mode === 'user') {
+                userSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+                btnUser.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-usim-teal text-white shadow';
+                btnAdmin.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+            } else {
+                userSec.classList.add('hidden');
+                adminSec.classList.remove('hidden');
+                btnAdmin.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-usim-teal text-white shadow';
+                btnUser.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+                renderAdminDashboard();
+            }
+        }
+
+        // =========================================================================
+        // 5. PENGIRAAN AUTOMATIK TEMPOH PERKHIDMATAN, UMUR & FASA
+        // =========================================================================
+        function normalizeToInputDate(dateVal) {
+            if (!dateVal) return '';
+            const str = String(dateVal).trim();
+            if (!str) return '';
+
+            // Format YYYY-MM-DD atau ISO timestamp (cth: 2024-02-01T00:00:00.000Z)
+            const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (isoMatch) {
+                return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+            }
+
+            // Format DD/MM/YYYY atau DD-MM-YYYY
+            const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmyMatch) {
+                return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+            }
+
+            // Cuba parse menggunakan objek Date jika format lain
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                const d = String(parsed.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            return '';
+        }
+
+        function parseLocalDate(dateStr) {
+            const clean = normalizeToInputDate(dateStr);
+            if (!clean) return null;
+            const parts = clean.split('-');
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+
+        function computeDurationDetails(dateStr) {
+            const start = parseLocalDate(dateStr);
+            if (!start || isNaN(start.getTime())) return { text: '', totalMonths: 0, phase: '-' };
+            const now = new Date();
+
+            let years = now.getFullYear() - start.getFullYear();
+            let months = now.getMonth() - start.getMonth();
+            if (now.getDate() < start.getDate()) months--;
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+            if (years < 0) {
+                return { text: 'Belum Lapor Diri', totalMonths: 0, phase: 'ASAS (1 Tahun)' };
+            }
+
+            const totalMonths = years * 12 + months;
+            let textParts = [];
+            if (years > 0) textParts.push(`${years} Tahun`);
+            if (months > 0 || years === 0) textParts.push(`${months} Bulan`);
+
+            let phase = 'ASAS (1 Tahun)';
+            if (totalMonths > 36) phase = 'PENGUKUHAN (1–5 Tahun)';
+            else if (totalMonths > 12) phase = 'PEMBANGUNAN (1–3 Tahun)';
+
+            return { text: textParts.join(' '), totalMonths, phase };
+        }
+
+        function computeAge(dobStr) {
+            const dob = parseLocalDate(dobStr);
+            if (!dob || isNaN(dob.getTime())) return '';
+            const now = new Date();
+            let age = now.getFullYear() - dob.getFullYear();
+            const m = now.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+            return age >= 0 ? `${age} Tahun` : '';
+        }
+
+        function calculateServiceAndAge() {
+            const tarikhLapor = document.getElementById('tarikhLaporDiri').value;
+            const tarikhLahir = document.getElementById('tarikhLahir').value;
+
+            const dur = computeDurationDetails(tarikhLapor);
+            document.getElementById('tempohPerkhidmatan').value = dur.text;
+
+            const phaseBadge = document.getElementById('autoPhaseBadge');
+            if (tarikhLapor && dur.phase !== '-') {
+                phaseBadge.classList.remove('hidden');
+                phaseBadge.classList.add('inline-flex');
+                document.getElementById('recommendedPhaseText').textContent = dur.phase;
+            } else {
+                phaseBadge.classList.add('hidden');
+                phaseBadge.classList.remove('inline-flex');
+            }
+
+            document.getElementById('umurStaf').value = computeAge(tarikhLahir);
+        }
+
+        const PRESET_WARGANEGARA = ['INDIA', 'INDONESIA', 'JORDAN', 'MALAYSIA', 'MESIR', 'PALESTIN', 'SINGAPURA', 'YAMAN'];
+
+        function toggleCustomWarganegara() {
+            const selectEl = document.getElementById('warganegara');
+            const customInput = document.getElementById('warganegaraLain');
+            if (selectEl.value === 'LAIN-LAIN') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                customInput.value = '';
+            }
+        }
+
+        // =========================================================================
+        // 6. PENJANAAN BORANG 16 KURSUS MENGIKUT 3 FASA
+        // =========================================================================
+        function renderTrainingFormPhases() {
+            const container = document.getElementById('trainingPhasesContainer');
+            const phases = [
+                {
+                    title: 'FASA 1: ASAS (1 Tahun)',
+                    subtitle: 'Kategori: Orientasi (3 Modul)',
+                    badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+                    filter: 'ASAS (1 Tahun)'
+                },
+                {
+                    title: 'FASA 2: PEMBANGUNAN (1–3 Tahun)',
+                    subtitle: 'Kategori: Pengesahan Dalam Perkhidmatan (3 Modul)',
+                    badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                    filter: 'PEMBANGUNAN (1–3 Tahun)'
+                },
+                {
+                    title: 'FASA 3: PENGUKUHAN (1–5 Tahun)',
+                    subtitle: 'Kategori: Pengukuhan Kerjaya (10 Modul)',
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+                    filter: 'PENGUKUHAN (1–5 Tahun)'
+                }
+            ];
+
+            container.innerHTML = phases.map(p => {
+                const phaseCourses = COURSES_CONFIG.filter(c => c.phase === p.filter);
+                return `
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-3 py-1 rounded-lg text-xs font-bold border ${p.badgeClass}">${p.title}</span>
+                                <span class="text-xs font-medium text-slate-500">${p.subtitle}</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            ${phaseCourses.map(c => `
+                                <div id="card_${c.id}" class="course-card border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 flex flex-col justify-between gap-3">
+                                    <label class="flex items-start gap-3 cursor-pointer select-none">
+                                        <input type="checkbox" id="chk_${c.id}" onchange="onCourseCheckboxChange('${c.id}')" class="mt-1 w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300 cursor-pointer">
+                                        <div class="flex-1">
+                                            <div class="text-xs font-bold text-slate-800 leading-snug">${c.name}</div>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                                                    <i class="fa-solid fa-building-columns text-slate-400 mr-1"></i>${c.organizer}
+                                                </span>
+                                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-usim-teal">
+                                                    <i class="fa-regular fa-clock mr-1"></i>${c.hours > 0 ? c.hours + ' jam' : 'Tiada had jam'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    ${c.allowCovidExempt ? `
+                                    <div class="pt-2 border-t border-slate-200/80 flex items-center justify-between">
+                                        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-purple-700">
+                                            <input type="checkbox" id="covid_${c.id}" onchange="onCourseCovidChange('${c.id}')" class="w-3.5 h-3.5 rounded text-purple-600 focus:ring-purple-500 border-purple-300 cursor-pointer">
+                                            <span><i class="fa-solid fa-shield-virus mr-1"></i>COVID (Dikecualikan)</span>
+                                        </label>
+                                        <span id="covidBadge_${c.id}" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">DIKECUALIKAN</span>
+                                    </div>
+                                    ` : ''}
+                                    <div id="dateWrapper_${c.id}" class="hidden pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-medium text-emerald-700"><i class="fa-solid fa-check-circle mr-1"></i>Tarikh Hadir:</span>
+                                        <input type="date" id="date_${c.id}" class="text-xs px-2 py-1 rounded-lg border border-emerald-200 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function onCourseCheckboxChange(courseId) {
+            const chk = document.getElementById(`chk_${courseId}`);
+            const covidChk = document.getElementById(`covid_${courseId}`);
+            const covidBadge = document.getElementById(`covidBadge_${courseId}`);
+            const card = document.getElementById(`card_${courseId}`);
+            const dateWrapper = document.getElementById(`dateWrapper_${courseId}`);
+
+            if (chk.checked) {
+                if (covidChk) covidChk.checked = false;
+                if (covidBadge) covidBadge.classList.add('hidden');
+                card.classList.remove('bg-slate-50/60', 'border-slate-200', 'bg-purple-50/50', 'border-purple-300');
+                card.classList.add('bg-emerald-50/50', 'border-emerald-300');
+                dateWrapper.classList.remove('hidden');
+            } else {
+                card.classList.remove('bg-emerald-50/50', 'border-emerald-300');
+                if (!(covidChk && covidChk.checked)) {
+                    card.classList.add('bg-slate-50/60', 'border-slate-200');
+                }
+                dateWrapper.classList.add('hidden');
+                document.getElementById(`date_${courseId}`).value = '';
+            }
+            updateLiveFormSummary();
+        }
+
+        function onCourseCovidChange(courseId) {
+            const covidChk = document.getElementById(`covid_${courseId}`);
+            const covidBadge = document.getElementById(`covidBadge_${courseId}`);
+            const chk = document.getElementById(`chk_${courseId}`);
+            const card = document.getElementById(`card_${courseId}`);
+            const dateWrapper = document.getElementById(`dateWrapper_${courseId}`);
+
+            if (covidChk.checked) {
+                chk.checked = false;
+                dateWrapper.classList.add('hidden');
+                document.getElementById(`date_${courseId}`).value = '';
+                card.classList.remove('bg-slate-50/60', 'border-slate-200', 'bg-emerald-50/50', 'border-emerald-300');
+                card.classList.add('bg-purple-50/50', 'border-purple-300');
+                if (covidBadge) covidBadge.classList.remove('hidden');
+            } else {
+                card.classList.remove('bg-purple-50/50', 'border-purple-300');
+                if (!chk.checked) {
+                    card.classList.add('bg-slate-50/60', 'border-slate-200');
+                }
+                if (covidBadge) covidBadge.classList.add('hidden');
+            }
+            updateLiveFormSummary();
+        }
+
+        function toggleAllCourses(checkedState) {
+            COURSES_CONFIG.forEach(c => {
+                const chk = document.getElementById(`chk_${c.id}`);
+                const covidChk = document.getElementById(`covid_${c.id}`);
+                if (covidChk && !checkedState) {
+                    covidChk.checked = false;
+                    onCourseCovidChange(c.id);
+                }
+                if (chk) {
+                    chk.checked = checkedState;
+                    onCourseCheckboxChange(c.id);
+                }
+            });
+        }
+
+        function getOverallStatusLabel(completedCount) {
+            if (completedCount === 16) {
+                return {
+                    label: 'SELESAI DAN LAYAK MENERIMA SIJIL',
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+                    isCompleted: true
+                };
+            }
+            return {
+                label: '',
+                badgeClass: '',
+                isCompleted: false
+            };
+        }
+
+        function updateLiveFormSummary() {
+            let completed = 0;
+            let totalHours = 0;
+
+            COURSES_CONFIG.forEach(c => {
+                const chk = document.getElementById(`chk_${c.id}`);
+                const covidChk = document.getElementById(`covid_${c.id}`);
+                const isAttended = chk && chk.checked;
+                const isCovidExempt = covidChk && covidChk.checked;
+
+                if (isAttended || isCovidExempt) {
+                    completed++;
+                    totalHours += c.hours;
+                }
+            });
+
+            document.getElementById('liveCompletedCount').textContent = completed;
+            document.getElementById('liveTotalHours').textContent = totalHours;
+
+            const statusInfo = getOverallStatusLabel(completed);
+            const statusEl = document.getElementById('liveOverallStatus');
+            if (statusInfo.isCompleted) {
+                statusEl.textContent = statusInfo.label;
+                statusEl.className = `inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${statusInfo.badgeClass}`;
+            } else {
+                statusEl.textContent = '-';
+                statusEl.className = 'inline-block px-2.5 py-0.5 text-xs font-bold text-slate-400';
+            }
+        }
+
+        // =========================================================================
+        // 7. SIMPAN, MUAT & KEMASKINI REKOD BORANG PENGGUNA
+        // =========================================================================
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            if (!currentUserAuth) {
+                showToast('Sila tunggu sambungan awan selesai sebelum menyimpan data.', 'warning');
+                return;
+            }
+
+            const currentUser = document.getElementById('currentUserInput').value.trim() || 'Pengguna Tidak Dinamakan';
+            const recordId = document.getElementById('recordId').value;
+            const noStaf = document.getElementById('noStaf').value.trim().toUpperCase();
+            const namaStaf = document.getElementById('namaStaf').value.trim().toUpperCase();
+
+            // Semak jika No. Staf sudah wujud semasa pendaftaran baharu
+            const duplicate = staffRecords.find(r => r.noStaf === noStaf && r.id !== recordId);
+            if (duplicate) {
+                showToast(`No. Staf ${noStaf} (${duplicate.namaStaf}) sudah wujud! Sila guna carian "Muat Rekod" untuk kemaskini.`, 'error');
+                return;
+            }
+
+            const coursesData = {};
+            COURSES_CONFIG.forEach(c => {
+                const attended = document.getElementById(`chk_${c.id}`).checked;
+                const covidChk = document.getElementById(`covid_${c.id}`);
+                const covidExempt = covidChk ? covidChk.checked : false;
+                const date = attended ? document.getElementById(`date_${c.id}`).value : '';
+                coursesData[c.id] = { attended, covidExempt, date };
+            });
+
+            const nowStr = new Date().toLocaleString('ms-MY', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            const selectedWarganegara = document.getElementById('warganegara').value;
+            const finalWarganegara = selectedWarganegara === 'LAIN-LAIN'
+                ? document.getElementById('warganegaraLain').value.trim().toUpperCase()
+                : selectedWarganegara;
+
+            const tarikhLaporDiri = document.getElementById('tarikhLaporDiri').value;
+            const tarikhLahir = document.getElementById('tarikhLahir').value;
+
+            const payload = {
+                id: recordId || 'rec_' + Date.now(),
+                noStaf,
+                namaStaf,
+                jawatanHakiki: document.getElementById('jawatanHakiki').value,
+                jabatanHakiki: document.getElementById('jabatanHakiki').value,
+                bidang: document.getElementById('bidang').value.trim(),
+                tarafJawatan: document.getElementById('tarafJawatan').value,
+                tarikhLaporDiri,
+                tempohPerkhidmatan: computeDurationDetails(tarikhLaporDiri).text,
+                tarikhLahir,
+                umur: computeAge(tarikhLahir),
+                statusPerkhidmatan: document.getElementById('statusPerkhidmatan').value,
+                jantina: document.getElementById('jantina').value,
+                warganegara: finalWarganegara,
+                courses: coursesData,
+                updatedBy: currentUser,
+                updatedAt: nowStr,
+                sortTimestamp: Date.now()
+            };
+
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            const origBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan ke Sheet & Awan...</span>';
+
+            try {
+                // 1. Auto-sandaran terus ke Dwi-Storan Firebase (Firestore + Realtime DB)
+                await backupRecordToDualStorage(payload);
+
+                // 2. Hantar ke Google Sheet jika URL global telah ditetapkan
+                if (gasWebAppUrl) {
+                    const cloudRes = await pushActionToGoogleSheet({ action: 'save', record: payload });
+                    if (!cloudRes.ok) {
+                        showToast(`Rekod disandarkan di Dwi-Storan Awan, namun gagal ke Google Sheet (${cloudRes.error}).`, 'warning');
+                    } else {
+                        showToast(
+                            recordId
+                                ? `Rekod ${namaStaf} (${noStaf}) berjaya dikemaskini di Google Sheet & Dwi-Storan!`
+                                : `Rekod baharu ${namaStaf} (${noStaf}) disimpan ke Google Sheet & Dwi-Storan!`,
+                            'success'
+                        );
+                    }
+                } else {
+                    showToast(`Rekod ${namaStaf} (${noStaf}) disimpan ke Dwi-Storan Awan (Sila set URL Google Sheet).`, 'success');
+                }
+
+                resetFormToNew();
+            } catch (err) {
+                console.error('Submit Error:', err);
+                showToast('Ralat semasa menyimpan data: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origBtnHtml;
+            }
+        }
+
+        function loadExistingStaffBySearch() {
+            const query = document.getElementById('searchExistingStaff').value.trim().toUpperCase();
+            if (!query) {
+                showToast('Sila masukkan No. Staf atau Nama untuk dicari.', 'warning');
+                return;
+            }
+            const found = staffRecords.find(r => r.noStaf === query || r.namaStaf.includes(query));
+            if (!found) {
+                showToast(`Tiada rekod ditemui untuk "${query}". Anda boleh isi sebagai rekod baharu.`, 'info');
+                return;
+            }
+            loadRecordIntoForm(found.id);
+        }
+
+        function loadRecordIntoForm(id) {
+            const rec = staffRecords.find(r => r.id === id);
+            if (!rec) return;
+
+            switchMode('user');
+
+            document.getElementById('recordId').value = rec.id;
+            document.getElementById('noStaf').value = rec.noStaf || '';
+            document.getElementById('namaStaf').value = rec.namaStaf || '';
+            document.getElementById('jawatanHakiki').value = rec.jawatanHakiki || 'Pensyarah Universiti DS13';
+            document.getElementById('jabatanHakiki').value = rec.jabatanHakiki || 'FST';
+            document.getElementById('bidang').value = rec.bidang || '';
+            document.getElementById('tarafJawatan').value = rec.tarafJawatan || 'Tetap';
+
+            const cleanLaporDiri = normalizeToInputDate(rec.tarikhLaporDiri);
+            const cleanLahir = normalizeToInputDate(rec.tarikhLahir);
+
+            document.getElementById('tarikhLaporDiri').value = cleanLaporDiri;
+            document.getElementById('tarikhLahir').value = cleanLahir;
+            document.getElementById('statusPerkhidmatan').value = rec.statusPerkhidmatan || 'AKTIF';
+            document.getElementById('jantina').value = rec.jantina || 'LELAKI';
+
+            const savedWarganegara = (rec.warganegara || 'MALAYSIA').toUpperCase();
+            if (PRESET_WARGANEGARA.includes(savedWarganegara)) {
+                document.getElementById('warganegara').value = savedWarganegara;
+                toggleCustomWarganegara();
+            } else {
+                document.getElementById('warganegara').value = 'LAIN-LAIN';
+                toggleCustomWarganegara();
+                document.getElementById('warganegaraLain').value = savedWarganegara;
+            }
+
+            calculateServiceAndAge();
+
+            COURSES_CONFIG.forEach(c => {
+                const cData = rec.courses && rec.courses[c.id] ? rec.courses[c.id] : { attended: false, covidExempt: false, date: '' };
+                const chk = document.getElementById(`chk_${c.id}`);
+                const covidChk = document.getElementById(`covid_${c.id}`);
+
+                chk.checked = !!cData.attended;
+                onCourseCheckboxChange(c.id);
+
+                if (covidChk) {
+                    covidChk.checked = !!cData.covidExempt;
+                    if (cData.covidExempt) {
+                        onCourseCovidChange(c.id);
+                    }
+                }
+
+                if (cData.attended && cData.date) {
+                    document.getElementById(`date_${c.id}`).value = normalizeToInputDate(cData.date);
+                }
+            });
+
+            updateLiveFormSummary();
+
+            document.getElementById('editModeBanner').classList.remove('hidden');
+            document.getElementById('editingStaffLabel').textContent = `${rec.namaStaf} (${rec.noStaf})`;
+            document.getElementById('submitBtnText').textContent = 'Kemaskini Rekod Staf';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Rekod ${rec.noStaf} dimuatkan ke dalam borang.`, 'info');
+        }
+
+        function resetFormToNew() {
+            document.getElementById('ecdEntryForm').reset();
+            document.getElementById('recordId').value = '';
+            document.getElementById('tempohPerkhidmatan').value = '';
+            document.getElementById('umurStaf').value = '';
+            document.getElementById('autoPhaseBadge').classList.add('hidden');
+            document.getElementById('autoPhaseBadge').classList.remove('inline-flex');
+            document.getElementById('editModeBanner').classList.add('hidden');
+            document.getElementById('submitBtnText').textContent = 'Simpan Rekod Staf';
+            document.getElementById('searchExistingStaff').value = '';
+            toggleCustomWarganegara();
+
+            toggleAllCourses(false);
+            updateLiveFormSummary();
+        }
+
+        // =========================================================================
+        // 8. MOD ADMIN: DASHBOARD PEMANTAUAN, JADUAL & RUMUSAN 16 KURSUS
+        // =========================================================================
+        function getStaffCourseStats(record) {
+            let attendedCount = 0;
+            let totalHours = 0;
+            COURSES_CONFIG.forEach(c => {
+                const cData = record.courses && record.courses[c.id];
+                if (cData && (cData.attended || cData.covidExempt)) {
+                    attendedCount++;
+                    totalHours += c.hours;
+                }
+            });
+            const pct = Math.round((attendedCount / 16) * 100);
+            const statusObj = getOverallStatusLabel(attendedCount);
+            return { attendedCount, totalHours, pct, statusObj };
+        }
+
+        function renderAdminDashboard() {
+            // 1. Kira KPI Keseluruhan
+            const totalStaff = staffRecords.length;
+            let sumPct = 0;
+            let completedAll = 0;
+            let inProgress = 0;
+            let phase1 = 0, phase2 = 0, phase3 = 0;
+            const depts = new Set();
+
+            staffRecords.forEach(rec => {
+                depts.add(rec.jabatanHakiki);
+                const stats = getStaffCourseStats(rec);
+                sumPct += stats.pct;
+                if (stats.attendedCount === 16) completedAll++;
+                else if (stats.attendedCount > 0) inProgress++;
+
+                const dur = computeDurationDetails(rec.tarikhLaporDiri);
+                if (dur.totalMonths <= 12) phase1++;
+                else if (dur.totalMonths <= 36) phase2++;
+                else phase3++;
+            });
+
+            const avgCompliance = totalStaff > 0 ? Math.round(sumPct / totalStaff) : 0;
+
+            document.getElementById('kpiTotalStaff').textContent = totalStaff;
+            document.getElementById('kpiBreakdownDept').textContent = totalStaff > 0 ? `Melibatkan ${depts.size} Fakulti / Pusat` : 'Tiada rekod lagi';
+            document.getElementById('kpiAvgCompliance').textContent = `${avgCompliance}%`;
+            document.getElementById('kpiComplianceBar').style.width = `${avgCompliance}%`;
+            document.getElementById('kpiCompletedAll').textContent = completedAll;
+            document.getElementById('kpiInProgressText').textContent = `${inProgress} staf masih dalam proses`;
+            document.getElementById('kpiPhase1').textContent = phase1;
+            document.getElementById('kpiPhase2').textContent = phase2;
+            document.getElementById('kpiPhase3').textContent = phase3;
+
+            // 2. Tapis & Papar Jadual Utama Staf
+            const searchQ = document.getElementById('adminSearchInput').value.trim().toUpperCase();
+            const deptFilter = document.getElementById('adminFilterDept').value;
+            const statusFilter = document.getElementById('adminFilterStatus').value;
+
+            const filtered = staffRecords.filter(rec => {
+                const matchSearch = !searchQ || rec.noStaf.includes(searchQ) || rec.namaStaf.includes(searchQ) || rec.bidang.toUpperCase().includes(searchQ);
+                const matchDept = deptFilter === 'ALL' || rec.jabatanHakiki === deptFilter;
+                const stats = getStaffCourseStats(rec);
+                const matchStatus =
+                    statusFilter === 'ALL' ||
+                    (statusFilter === 'SELESAI DAN LAYAK MENERIMA SIJIL' && stats.statusObj.isCompleted) ||
+                    (statusFilter === 'BELUM_SELESAI' && !stats.statusObj.isCompleted);
+                return matchSearch && matchDept && matchStatus;
+            });
+
+            const tbody = document.getElementById('adminRecordsTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-10 text-center text-slate-500">
+                            <i class="fa-regular fa-folder-open text-2xl mb-2 block text-slate-400"></i>
+                            Tiada rekod staf ditemui berdasarkan tapisan semasa.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = filtered.map((rec, idx) => {
+                    const stats = getStaffCourseStats(rec);
+                    const dur = computeDurationDetails(rec.tarikhLaporDiri);
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-4 font-medium text-slate-500">${idx + 1}</td>
+                            <td class="py-3.5 px-4">
+                                ${stats.statusObj.isCompleted
+                                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${stats.statusObj.badgeClass}"><i class="fa-solid fa-certificate text-emerald-600"></i> ${stats.statusObj.label}</span>`
+                                    : `<span class="text-xs text-slate-400">-</span>`
+                                }
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="inline-block px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 mb-0.5">${rec.jabatanHakiki}</span>
+                                <div class="text-xs text-slate-600">${rec.jawatanHakiki}</div>
+                                <div class="text-[11px] text-slate-400">${rec.bidang}</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="text-xs font-semibold text-slate-800">${rec.tarikhLaporDiri}</div>
+                                <div class="text-xs text-usim-teal font-medium">${dur.text}</div>
+                                <div class="text-[10px] text-slate-400">${dur.phase}</div>
+                            </td>
+                            <td class="py-3.5 px-4 w-44">
+                                <div class="flex items-center justify-between text-xs mb-1">
+                                    <span class="font-bold text-slate-800">${stats.attendedCount} / 16</span>
+                                    <span class="text-slate-500">${stats.pct}% (${stats.totalHours}j)</span>
+                                </div>
+                                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-usim-teal h-full rounded-full" style="width: ${stats.pct}%"></div>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${stats.statusObj.badgeClass}">
+                                    ${stats.statusObj.label}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="text-xs font-medium text-slate-700">${rec.updatedBy || '-'}</div>
+                                <div class="text-[11px] text-slate-400">${rec.updatedAt || ''}</div>
+                            </td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button onclick="loadRecordIntoForm('${rec.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-usim-teal hover:bg-teal-100 transition mr-1" title="Lihat / Kemaskini">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit
+                                </button>
+                                <button onclick="deleteRecordPrompt('${rec.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 hover:bg-red-100 transition" title="Padam Rekod">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 3. Papar Rumusan 16 Kursus
+            renderCourseSummaryMatrix();
+        }
+
+        function renderCourseSummaryMatrix() {
+            const orgFilter = document.getElementById('adminFilterOrganizer').value;
+            const totalStaff = staffRecords.length;
+            const container = document.getElementById('courseSummaryGrid');
+
+            const coursesToDisplay = COURSES_CONFIG.filter(c => orgFilter === 'ALL' || c.organizer === orgFilter);
+
+            container.innerHTML = coursesToDisplay.map(c => {
+                let hadirCount = 0;
+                let covidExemptCount = 0;
+                staffRecords.forEach(rec => {
+                    const cData = rec.courses && rec.courses[c.id];
+                    if (cData) {
+                        if (cData.attended) hadirCount++;
+                        else if (cData.covidExempt) covidExemptCount++;
+                    }
+                });
+                const fulfilledCount = hadirCount + covidExemptCount;
+                const belumCount = totalStaff - fulfilledCount;
+                const pct = totalStaff > 0 ? Math.round((fulfilledCount / totalStaff) * 100) : 0;
+
+                return `
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-usim-navy text-white">Kolum ${c.col} • ${c.organizer}</span>
+                                <span class="text-[11px] font-semibold text-slate-500">${c.hours > 0 ? c.hours + ' jam' : '-'}</span>
+                            </div>
+                            <h4 class="text-xs font-bold text-slate-800 leading-snug line-clamp-2" title="${c.name}">${c.name}</h4>
+                            <div class="text-[10px] text-slate-400 mt-0.5">${c.phase}</div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="font-bold text-emerald-700">HADIR: ${hadirCount}${covidExemptCount > 0 ? ` <span class="text-purple-700">(+COVID: ${covidExemptCount})</span>` : ''}</span>
+                                <span class="font-semibold text-slate-500">BELUM: ${belumCount}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                                <div class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="text-right text-[10px] font-bold text-slate-500 mt-1">${pct}% Pematuhan</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. EKSPORT KE CSV / EXCEL (MENGIKUT STRUKTUR LAMPIRAN II + RUMUSAN)
+        // =========================================================================
+        function exportToExcelCSV() {
+            if (staffRecords.length === 0) {
+                showToast('Tiada rekod untuk dieksport.', 'warning');
+                return;
+            }
+
+            // Pengepala mengikut urutan kolum B hingga AF dalam KK4 - Clean.xlsx
+            const headers = [
+                'BIL.', 'NO. STAF', 'NAMA', 'JAWATAN HAKIKI', 'JABATAN HAKIKI', 'BIDANG', 'TARAF JAWATAN',
+                'TARIKH LAPOR DIRI', 'TEMPOH PERKHIDMATAN', 'TARIKH LAHIR', 'UMUR', 'STATUS PERKHIDMATAN', 'JANTINA', 'WARGANEGARA',
+                ...COURSES_CONFIG.map(c => `${c.name} (${c.organizer})`),
+                'STATUS KESELURUHAN', 'DIISI / DIKEMASKINI OLEH'
+            ];
+
+            const rows = staffRecords.map((rec, index) => {
+                const dur = computeDurationDetails(rec.tarikhLaporDiri).text;
+                const age = computeAge(rec.tarikhLahir);
+                const stats = getStaffCourseStats(rec);
+                const courseCells = COURSES_CONFIG.map(c => {
+                    const cInfo = rec.courses[c.id];
+                    if (cInfo && cInfo.covidExempt) {
+                        return 'DIKECUALIKAN (COVID)';
+                    }
+                    if (cInfo && cInfo.attended) {
+                        return cInfo.date ? `HADIR (${cInfo.date})` : 'HADIR';
+                    }
+                    return 'BELUM HADIR';
+                });
+
+                return [
+                    index + 1,
+                    rec.noStaf,
+                    rec.namaStaf,
+                    rec.jawatanHakiki,
+                    rec.jabatanHakiki,
+                    rec.bidang,
+                    rec.tarafJawatan,
+                    rec.tarikhLaporDiri,
+                    dur,
+                    rec.tarikhLahir,
+                    age,
+                    rec.statusPerkhidmatan || 'AKTIF',
+                    rec.jantina,
+                    rec.warganegara,
+                    ...courseCells,
+                    stats.statusObj.label,
+                    rec.updatedBy || '-'
+                ];
+            });
+
+            // Baris Rumusan (Membaiki Baris 12 & 13 Excel Asal)
+            const hadirSummaryRow = new Array(14).fill('');
+            hadirSummaryRow[2] = 'JUMLAH HADIR / DIKECUALIKAN';
+            const belumSummaryRow = new Array(14).fill('');
+            belumSummaryRow[2] = 'JUMLAH BELUM HADIR';
+
+            COURSES_CONFIG.forEach(c => {
+                let fulfilled = 0;
+                staffRecords.forEach(r => {
+                    const cInfo = r.courses[c.id];
+                    if (cInfo && (cInfo.attended || cInfo.covidExempt)) fulfilled++;
+                });
+                hadirSummaryRow.push(fulfilled);
+                belumSummaryRow.push(staffRecords.length - fulfilled);
+            });
+            hadirSummaryRow.push('', '');
+            belumSummaryRow.push('', '');
+
+            const csvContent = [
+                ['LAMPIRAN II: DATA BAKAT PROGRAM PEMBANGUNAN AWAL KARIER AKADEMIA USIM (2024 - JAN 2026)'],
+                [],
+                headers,
+                ...rows,
+                [],
+                hadirSummaryRow,
+                belumSummaryRow
+            ].map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+
+            // Tambah UTF-8 BOM supaya Excel membaca aksara dengan sempurna
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `LAMPIRAN_II_DATA_ECD_USIM_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Fail Excel/CSV Lampiran II berjaya dijana dan dimuat turun!', 'success');
+        }
+
+        // =========================================================================
+        // 10. MODAL PENGESAHAN & TOAST NOTIFIKASI
+        // =========================================================================
+        let confirmCallback = null;
+
+        function openConfirmModal(title, message, onProceed) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onProceed;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+        document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function deleteRecordPrompt(id) {
+            const rec = staffRecords.find(r => r.id === id);
+            if (!rec) return;
+            openConfirmModal(
+                'Padam Rekod Staf?',
+                `Adakah anda pasti mahu memadam rekod bagi ${rec.namaStaf} (${rec.noStaf})? Tindakan ini akan memadam rekod daripada Google Sheet dan Dwi-Storan Awan.`,
+                async () => {
+                    if (gasWebAppUrl) {
+                        await pushActionToGoogleSheet({ action: 'delete', id: rec.id, noStaf: rec.noStaf });
+                    }
+                    await deleteRecordFromDualStorage(rec.id);
+                    showToast(`Rekod ${rec.noStaf} telah dipadam daripada sistem & Google Sheet.`, 'info');
+                }
+            );
+        }
+
+        function clearAllRecordsPrompt() {
+            openConfirmModal(
+                'Kosongkan Semua Rekod di Awan?',
+                'Semua rekod staf dalam pangkalan data awan akan dipadamkan supaya anda boleh mula dari sifar. Teruskan?',
+                async () => {
+                    const delPromises = staffRecords.map(r => deleteRecordFromDualStorage(r.id));
+                    await Promise.all(delPromises);
+                    showToast('Semua rekod di Dwi-Storan Awan telah dikosongkan.', 'info');
+                }
+            );
+        }
+
+        function restoreSampleData() {
+            openConfirmModal(
+                'Muat Semula Data Contoh ke Awan?',
+                'Ini akan menambah 5 rekod contoh staf akademik USIM ke dalam pangkalan data awan untuk tujuan demonstrasi.',
+                async () => {
+                    const samplePromises = SAMPLE_RECORDS.map((r, idx) =>
+                        backupRecordToDualStorage({ ...r, sortTimestamp: Date.now() - idx })
+                    );
+                    await Promise.all(samplePromises);
+                    showToast('5 rekod contoh berjaya dimuat naik ke Dwi-Storan Awan.', 'success');
+                }
+            );
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-red-700 text-white border-red-500',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Dedahkan fungsi ke skop global window supaya atribut onclick/onchange HTML berfungsi dalam type="module"
+        Object.assign(window, {
+            openSheetConfigModal,
+            closeSheetConfigModal,
+            saveGoogleSheetUrl,
+            disconnectGoogleSheet,
+            syncFromGoogleSheet,
+            switchMode,
+            calculateServiceAndAge,
+            toggleCustomWarganegara,
+            onCourseCheckboxChange,
+            onCourseCovidChange,
+            toggleAllCourses,
+            handleFormSubmit,
+            loadExistingStaffBySearch,
+            loadRecordIntoForm,
+            resetFormToNew,
+            renderAdminDashboard,
+            renderCourseSummaryMatrix,
+            exportToExcelCSV,
+            deleteRecordPrompt,
+            clearAllRecordsPrompt,
+            restoreSampleData
+        });
+
+        // Mulakan aplikasi
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
